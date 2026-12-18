@@ -983,8 +983,8 @@ another model's output.
 ## Development
 
 ```bash
-npm test                   # 332 offline tests, ~1.5s, no network, free
-npm run test:live          # real API, 37 tests, about $0.0003; the Kev tests run when LITELLM_API_KEY is set
+npm test                   # offline tests, ~1.5s, no network, free
+npm run test:live          # real API, about $0.0003; the Kev tests run when LITELLM_API_KEY is set
 npm run typecheck
 npm run probe-api          # re-derive every measured fact and diff it
 npm run probe-api:litellm  # the same, against Kev on the gateway; free
