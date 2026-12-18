@@ -17,8 +17,8 @@ Jev is not a chat model. One request carries a `state` and a map of typed
 generation, no conversation, no tool loop. The whole model surface is three
 question types: `noul`, `choice`, `score`.
 
-This package is developed inside the private `ak-ai-wrappers` workspace next to
-`ak-claude`, `ak-gemini`, `ak-gpt` and `ak-litellm`. Those four wrap chat models
+This package is developed next to `ak-claude`, `ak-gemini`, `ak-gpt` and
+`ak-litellm`, with shared context in the private `ak-ai-wrappers` repo. Those four wrap chat models
 and share a class list (`Chat`, `Message`, `Transformer`, `ToolAgent`, …). **That
 class list does not port here and should not be added.** ak-jev keeps the sibling
 *ergonomics* — declarative constructors, `init()`, usage accounting, pricing
@@ -278,8 +278,8 @@ BaseJev
 ## Commands
 
 ```bash
-npm test                   # 332 offline tests, ~1.5s, no network, free
-npm run test:live          # JEV_LIVE=1, real API, 37 tests, about $0.0003
+npm test                   # memory cap check + offline unit suite, ~1.5s, no network, free
+npm run test:live          # JEV_LIVE=1, real API, about $0.0003
 npm run typecheck          # tsc --noEmit
 npm run build:cjs          # esbuild → index.cjs
 npm run probe-api          # re-derive every measured fact, diff, exit 1 on drift
@@ -287,15 +287,16 @@ npm run probe-api:litellm  # the same against Kev on the gateway; free
 node cli.js limits
 ```
 
-**Run them with an explicit prefix from the workspace root** — `npm --prefix
-ak-jev test`. A bare `npm test` after a `cd` that got reset will run a sibling
-package's suite, and three of the four siblings make real, paid API calls.
+**Run them with an explicit prefix from a sibling checkout of ak-ai-wrappers** —
+`npm --prefix ../ak-jev test`. A bare `npm test` after a `cd` that got reset will
+run a sibling package's suite, and ak-claude, ak-gemini and ak-gpt make real,
+paid API calls.
 
 Jest needs the ESM flags; `npm test` has them. Plain `npx jest` fails.
 
 ### Testing strategy
 
-**Unit (`tests/unit/`, 332 tests).** Fully offline. `tests/jest.setup.js` sets
+**Unit (`tests/unit/`).** Fully offline. `tests/jest.setup.js` sets
 fake keys, points `TYPESAFE_BASE_URL` at `api.typesafe.invalid` and
 `LITELLM_BASE_URL` at `litellm.invalid`, and pins `JEV_PROVIDER=typesafe`, so a
 test that forgets to inject a `fetch` fails with DNS rather than quietly spending
@@ -306,12 +307,37 @@ with the wrong key.
 `_harness.js` builds fake responses and honours `AbortSignal` so the timeout and
 abort paths are genuinely exercised.
 
-**Live (`tests/live/`, 37 tests).** Gated on `JEV_LIVE=1`. The four litellm tests
+**Live (`tests/live/`).** Gated on `JEV_LIVE=1`. The four litellm tests
 also need `LITELLM_API_KEY` and skip without it. Every assertion is an
 upstream fact, not a claim about ak-jev, so drift breaks a test here before it
 breaks a consumer. Prints its own spend and asserts it stayed under a cent.
 
 `tests/jest.setup.js` branches on `JEV_LIVE`. If you add a config, keep that branch.
+
+---
+
+## Memory
+
+**[MEMORY.md](MEMORY.md)** at the repo root is the running log of
+shipped work and decisions. Newest first. Read it before you change
+behavior that a past decision set, or when a task refers to earlier
+work. Update it every time you ship: what shipped, what was decided,
+what broke and how it was fixed. Open `memory-archive/` only when a
+task needs history older than the live file.
+
+**MEMORY.md is capped at 5,000 words, and an entry is an index, not a
+record** — date, what shipped or was decided, and a link to the spec,
+deliverable, or plan carrying the real detail. Every agent that reads
+it pays for its size, so a long entry means something didn't get
+written into the right file. When the file passes 5,000 words, sweep
+it: promote anything durable out of the entries about to leave, then
+move whole entries verbatim, oldest first, into
+`memory-archive/YYYY-MM.md`. Archived entries are never edited or
+rewritten — history moves, it doesn't get summarised.
+
+`scripts/check-memory-cap.mjs` enforces the cap; it runs in `npm test`, so CI
+(`.github/workflows/ci.yml`) runs it too (`npm run check:memory` alone).
+`scripts/` is not in the `files` array and is not published.
 
 ---
 
